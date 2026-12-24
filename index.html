@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>幾A幾B 猜數字遊戲 🐱</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #fff1eb 0%, #ace0f9 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px 16px;
+      color: #333;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+      position: relative;
+      z-index: 2;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.7rem;
+      color: #2c3e50;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 18px;
+    }
+
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      background: #f4f7fb;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-weight: bold;
+      color: #34495e;
+      font-size: 1rem;
+    }
+
+    .stats-bar span strong {
+      color: #e74c3c;
+      font-size: 1.15rem;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    #guessInput {
+      flex: 1;
+      padding: 12px 16px;
+      font-size: 1.25rem;
+      letter-spacing: 6px;
+      text-align: center;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #guessInput:focus {
+      border-color: #3b82f6;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: bold;
+      transition: transform 0.1s, opacity 0.2s, background-color 0.2s;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: #3b82f6;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #2563eb;
+    }
+
+    .btn-secondary {
+      background: #10b981;
+      color: #fff;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .btn-secondary:hover {
+      background: #059669;
+    }
+
+    .btn-danger {
+      background: #ef4444;
+      color: #fff;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+    }
+
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+
+    .error-msg {
+      color: #e74c3c;
+      font-size: 0.9rem;
+      min-height: 22px;
+      text-align: center;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+      margin-bottom: 10px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: #2c3e50;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 6px;
+    }
+
+    .history-list {
+      max-height: 230px;
+      overflow-y: auto;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+
+    .history-item .guess-num {
+      font-weight: bold;
+      letter-spacing: 3px;
+      font-size: 1.1rem;
+      color: #1e293b;
+    }
+
+    .history-item .result-badge {
+      background: #dbeafe;
+      color: #1d4ed8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 0.95rem;
+    }
+
+    .history-item.win-item .result-badge {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .empty-hint {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.9rem;
+      padding: 16px 0;
+    }
+
+    /* 排行榜表格 */
+    .leaderboard-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    .leaderboard-table th,
+    .leaderboard-table td {
+      text-align: center;
+      padding: 8px 6px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .leaderboard-table th {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    /* 過關慶祝彈窗 */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: #fffdf9;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 24px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+      position: relative;
+      z-index: 102;
+      border: 4px solid #e11d48;
+      animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popIn {
+      from {
+        transform: scale(0.5);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    /* 紅榜樣式 */
+    .red-banner {
+      background: linear-gradient(90deg, #b91c1c, #ef4444, #b91c1c);
+      color: #fef08a;
+      font-size: 1.45rem;
+      font-weight: 900;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 3px solid #facc15;
+      box-shadow: 0 6px 15px rgba(185, 28, 28, 0.4);
+      margin-bottom: 16px;
+      letter-spacing: 2px;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    /* 貓咪舉食物區域 */
+    .cat-celebration {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 10px 0 14px;
+    }
+
+    .food-above {
+      font-size: 3rem;
+      animation: bounceFood 0.7s infinite alternate ease-in-out;
+      margin-bottom: -10px;
+      z-index: 2;
+    }
+
+    .cat-body {
+      font-size: 4.5rem;
+      line-height: 1;
+      animation: wiggleCat 0.8s infinite alternate ease-in-out;
+    }
+
+    .cat-arms {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    @keyframes bounceFood {
+      from {
+        transform: translateY(0) scale(1);
+      }
+      to {
+        transform: translateY(-14px) scale(1.12);
+      }
+    }
+
+    @keyframes wiggleCat {
+      from {
+        transform: rotate(-6deg);
+      }
+      to {
+        transform: rotate(6deg);
+      }
+    }
+
+    .win-summary {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 14px;
+      font-size: 1rem;
+      color: #991b1b;
+      font-weight: bold;
+    }
+
+    .modal-leaderboard {
+      text-align: left;
+      margin-bottom: 16px;
+    }
+
+    .modal-leaderboard h3 {
+      font-size: 1rem;
+      color: #2c3e50;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    /* 飄浮愛心特效 */
+    .heart-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 150;
+      overflow: hidden;
+    }
+
+    .heart {
+      position: fixed;
+      bottom: -30px;
+      font-size: 24px;
+      animation: floatUp linear forwards;
+      user-select: none;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) scale(0.8) rotate(0deg);
+        opacity: 1;
+      }
+      80% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-110vh) scale(1.4) rotate(25deg);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🐱 幾A幾B 猜數字遊戲</h1>
+    <p class="subtitle">請猜出系統隨機產生的 4 位不重複數字（0～9）</p>
+
+    <div class="stats-bar">
+      <span>⏱ 時間：<strong id="timerDisplay">0</strong> 秒</span>
+      <span>🎯 次數：<strong id="attemptsDisplay">0</strong> 次</span>
+    </div>
+
+    <div class="input-group">
+      <input
+        type="text"
+        id="guessInput"
+        maxlength="4"
+        placeholder="0123"
+        autocomplete="off"
+        inputmode="numeric"
+      />
+      <button class="btn-primary" id="guessBtn">猜！</button>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <button class="btn-secondary" id="newGameBtn">🔄 重新開始新遊戲</button>
+
+    <div class="section-title">
+      <span>📜 歷史猜測紀錄</span>
+    </div>
+    <ul class="history-list" id="historyList">
+      <li class="empty-hint">還沒有猜測紀錄，快輸入 4 位數字開始吧！</li>
+    </ul>
+
+    <div class="section-title">
+      <span>🏆 玩家前五名排行榜</span>
+      <button class="btn-danger" id="clearRecordsBtn">清除紀錄</button>
+    </div>
+    <div id="mainLeaderboard"></div>
+  </div>
+
+  <!-- 過關慶祝彈窗 -->
+  <div class="modal-overlay" id="winModal">
+    <div class="modal-content">
+      <div class="red-banner">恭喜你成功了 你真棒</div>
+
+      <div class="cat-celebration">
+        <div class="food-above" id="randomFood">🍕</div>
+        <div class="cat-body">🐱</div>
+        <div class="cat-arms">＼ 舉高高慶祝！ ／</div>
+      </div>
+
+      <div class="win-summary" id="winSummary"></div>
+
+      <div class="modal-leaderboard">
+        <h3>🏆 前五名歷史紀錄</h3>
+        <div id="modalLeaderboard"></div>
+      </div>
+
+      <button class="btn-secondary" id="playAgainBtn">再玩一局</button>
+    </div>
+  </div>
+
+  <!-- 愛心噴發層 -->
+  <div class="heart-container" id="heartContainer"></div>
+
+  <script>
+    const STORAGE_KEY = "bulls_and_cows_top5_v1";
+    const FOODS = ["🍔", "🍕", "🍣", "🧋", "🍰", "🍩", "🍟", "🍗", "🍜", "🍦", "🌮", "🥞", "🍙", "🍓"];
+
+    let secretNumber = "";
+    let attempts = 0;
+    let elapsedSeconds = 0;
+    let timerInterval = null;
+    let gameStarted = false;
+    let gameOver = false;
+    let heartInterval = null;
+
+    const timerDisplay = document.getElementById("timerDisplay");
+    const attemptsDisplay = document.getElementById("attemptsDisplay");
+    const guessInput = document.getElementById("guessInput");
+    const guessBtn = document.getElementById("guessBtn");
+    const newGameBtn = document.getElementById("newGameBtn");
+    const errorMsg = document.getElementById("errorMsg");
+    const historyList = document.getElementById("historyList");
+    const clearRecordsBtn = document.getElementById("clearRecordsBtn");
+    const mainLeaderboard = document.getElementById("mainLeaderboard");
+
+    const winModal = document.getElementById("winModal");
+    const randomFood = document.getElementById("randomFood");
+    const winSummary = document.getElementById("winSummary");
+    const modalLeaderboard = document.getElementById("modalLeaderboard");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+    const heartContainer = document.getElementById("heartContainer");
+
+    // 產生四位不重複數字 (0~9)
+    function generateSecretNumber() {
+      const digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+      let result = "";
+      for (let i = 0; i < 4; i++) {
+        const idx = Math.floor(Math.random() * digits.length);
+        result += digits.splice(idx, 1)[0];
+      }
+      return result;
+    }
+
+    // 啟動計時器
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        elapsedSeconds++;
+        timerDisplay.textContent = elapsedSeconds;
+      }, 1000);
+    }
+
+    // 停止計時器
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    // 開始新遊戲
+    function initGame() {
+      stopTimer();
+      stopHearts();
+      secretNumber = generateSecretNumber();
+      attempts = 0;
+      elapsedSeconds = 0;
+      gameStarted = false;
+      gameOver = false;
+
+      timerDisplay.textContent = "0";
+      attemptsDisplay.textContent = "0";
+      guessInput.value = "";
+      guessInput.disabled = false;
+      guessBtn.disabled = false;
+      errorMsg.textContent = "";
+      historyList.innerHTML = '<li class="empty-hint">還沒有猜測紀錄，快輸入 4 位數字開始吧！</li>';
+      winModal.classList.remove("show");
+      renderLeaderboards();
+      guessInput.focus();
+    }
+
+    // 驗證輸入
+    function validateGuess(input) {
+      if (!/^\d{4}$/.test(input)) {
+        return "請輸入 4 個 0～9 的數字！";
+      }
+      const uniqueDigits = new Set(input.split(""));
+      if (uniqueDigits.size !== 4) {
+        return "數字不可重複，請重新輸入！";
+      }
+      return "";
+    }
+
+    // 計算幾 A 幾 B
+    function calculateAB(guess, secret) {
+      let a = 0;
+      let b = 0;
+      for (let i = 0; i < 4; i++) {
+        if (guess[i] === secret[i]) {
+          a++;
+        } else if (secret.includes(guess[i])) {
+          b++;
+        }
+      }
+      return { a, b };
+    }
+
+    // 讀取排行榜
+    function getRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    // 儲存成績並排序（次數少優先，次數相同則時間短優先，只留前五名）
+    function saveRecord(tries, seconds) {
+      const records = getRecords();
+      const now = new Date();
+      const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+      records.push({ attempts: tries, time: seconds, date: dateStr });
+
+      records.sort((x, y) => {
+        if (x.attempts !== y.attempts) return x.attempts - y.attempts;
+        return x.time - y.time;
+      });
+
+      const top5 = records.slice(0, 5);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(top5));
+    }
+
+    // 產生排行榜 HTML
+    function buildLeaderboardHTML(records) {
+      if (records.length === 0) {
+        return '<div class="empty-hint">目前尚無過關紀錄</div>';
+      }
+      const rows = records
+        .map((rec, index) => {
+          const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `#${index + 1}`;
+          return `
+            <tr>
+              <td>${medal}</td>
+              <td>${rec.attempts} 次</td>
+              <td>${rec.time} 秒</td>
+              <td>${rec.date}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      return `
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th>名次</th>
+              <th>猜測次數</th>
+              <th>花費時間</th>
+              <th>日期</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function renderLeaderboards() {
+      const html = buildLeaderboardHTML(getRecords());
+      mainLeaderboard.innerHTML = html;
+      modalLeaderboard.innerHTML = html;
+    }
+
+    // 吐出很多紅色愛心
+    function spawnHeart() {
+      const heart = document.createElement("div");
+      heart.className = "heart";
+      heart.textContent = "❤️";
+      heart.style.left = Math.random() * 100 + "vw";
+      heart.style.fontSize = (18 + Math.random() * 24) + "px";
+      const duration = 2.5 + Math.random() * 2.5;
+      heart.style.animationDuration = duration + "s";
+      heartContainer.appendChild(heart);
+
+      setTimeout(() => {
+        heart.remove();
+      }, duration * 1000);
+    }
+
+    function startHearts() {
+      stopHearts();
+      // 先瞬間吐出一大波
+      for (let i = 0; i < 25; i++) {
+        setTimeout(spawnHeart, i * 60);
+      }
+      // 持續噴發
+      heartInterval = setInterval(spawnHeart, 180);
+    }
+
+    function stopHearts() {
+      if (heartInterval) {
+        clearInterval(heartInterval);
+        heartInterval = null;
+      }
+      heartContainer.innerHTML = "";
+    }
+
+    // 處理猜測
+    function handleGuess() {
+      if (gameOver) return;
+
+      const guess = guessInput.value.trim();
+      const validationError = validateGuess(guess);
+      if (validationError) {
+        errorMsg.textContent = validationError;
+        guessInput.focus();
+        return;
+      }
+
+      errorMsg.textContent = "";
+
+      if (!gameStarted) {
+        gameStarted = true;
+        startTimer();
+      }
+
+      attempts++;
+      attemptsDisplay.textContent = attempts;
+
+      const { a, b } = calculateAB(guess, secretNumber);
+
+      // 移除預設提示
+      const emptyHint = historyList.querySelector(".empty-hint");
+      if (emptyHint) emptyHint.remove();
+
+      const li = document.createElement("li");
+      li.className = a === 4 ? "history-item win-item" : "history-item";
+      li.innerHTML = `
+        <span>#${attempts}</span>
+        <span class="guess-num">${guess}</span>
+        <span class="result-badge">${a}A${b}B</span>
+      `;
+      historyList.prepend(li);
+
+      guessInput.value = "";
+      guessInput.focus();
+
+      // 猜中了！
+      if (a === 4) {
+        gameOver = true;
+        stopTimer();
+        guessInput.disabled = true;
+        guessBtn.disabled = true;
+
+        saveRecord(attempts, elapsedSeconds);
+        renderLeaderboards();
+
+        const chosenFood = FOODS[Math.floor(Math.random() * FOODS.length)];
+        randomFood.textContent = chosenFood;
+        winSummary.textContent = `答案是 ${secretNumber}｜共猜了 ${attempts} 次｜花費 ${elapsedSeconds} 秒`;
+
+        winModal.classList.add("show");
+        startHearts();
+      }
+    }
+
+    // 事件綁定
+    guessBtn.addEventListener("click", handleGuess);
+
+    guessInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        handleGuess();
+      }
+    });
+
+    newGameBtn.addEventListener("click", initGame);
+    playAgainBtn.addEventListener("click", initGame);
+
+    clearRecordsBtn.addEventListener("click", () => {
+      if (confirm("確定要清除所有前五名歷史紀錄嗎？")) {
+        localStorage.removeItem(STORAGE_KEY);
+        renderLeaderboards();
+      }
+    });
+
+    // 初始化
+    initGame();
+  </script>
+</body>
+</html>
